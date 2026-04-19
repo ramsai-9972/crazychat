@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crazychat • Live Feed</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap');
+        
+        :root {
+            --tw-color-accent: #00d4ff;
+        }
+        
+        * {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .navbar {
+            backdrop-filter: blur(12px);
+        }
+        
+        .post-image {
+            transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .liked .post-image {
+            transform: scale(1.03);
+        }
+        
+        .heart-pop {
+            animation: heartPop 0.8s ease forwards;
+        }
+        
+        @keyframes heartPop {
+            0% { transform: scale(0.2) rotate(0deg); opacity: 0; }
+            50% { transform: scale(1.4) rotate(15deg); }
+            80% { transform: scale(0.9) rotate(-10deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        
+        .story-ring {
+            padding: 3px;
+            background: linear-gradient(135deg, #00d4ff, #ff00cc);
+            border-radius: 9999px;
+        }
+        
+        .live-dot {
+            animation: pulse 2s infinite;
+        }
+        
+        .feed-container {
+            max-width: 470px;
+            margin: 0 auto;
+        }
+        
+        .modal {
+            animation: modalPop 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-white">
+    <!-- NAVBAR -->
+    <nav class="navbar bg-zinc-950/80 border-b border-zinc-800 fixed top-0 left-0 right-0 z-50">
+        <div class="max-w-screen-2xl mx-auto px-4 h-14 flex items-center justify-between">
+            
+            <!-- Logo -->
+            <div class="flex items-center gap-1 cursor-pointer" onclick="switchTab('home')">
+                <div class="w-8 h-8 bg-gradient-to-br from-cyan-400 to-purple-500 rounded-2xl flex items-center justify-center text-xl rotate-12">
+                    🌌
+                </div>
+                <h1 class="text-2xl font-semibold tracking-tighter">CrazyChat</h1>
+            </div>
+
+            <!-- Search -->
+            <div class="hidden md:flex items-center bg-zinc-900 rounded-3xl px-5 py-2 w-96 focus-within:w-[420px] transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 01-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input 
+                    id="search-input"
+                    type="text" 
+                    placeholder="Search CosmoGram..."
+                    onkeyup="if(event.key === 'Enter') handleSearch()"
+                    class="flex-1 ml-3 bg-transparent outline-none text-sm placeholder-zinc-400">
+            </div>
+
+            <!-- Right Icons -->
+            <div class="flex items-center gap-x-7 text-2xl">
+                <!-- Home -->
+                <div onclick="switchTab('home')" class="cursor-pointer hover:scale-110 transition-transform" id="nav-home">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1v-5m10-10l2 2m-2-2v10a1 1 0 01-1 1v-5m-6 0a1 1 0 001-1v5" />
+                    </svg>
+                </div>
+                
+                <!-- Explore -->
+                <div onclick="switchTab('explore')" class="cursor-pointer hover:scale-110 transition-transform" id="nav-explore">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 01-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+                
+                <!-- Reels -->
+                <div onclick="switchTab('reels')" class="cursor-pointer hover:scale-110 transition-transform relative" id="nav-reels">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 4.01V8" />
+                    </svg>
+                    <span class="absolute -top-1 -right-1 text-[10px] bg-red-500 text-white px-1 rounded-full">LIVE</span>
+                </div>
+                
+                <!-- Messages -->
+                <div onclick="switchTab('messages')" class="cursor-pointer hover:scale-110 transition-transform relative" id="nav-messages">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 8a2 2 0 01-2 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V10a2 2 0 012-2" />
+                    </svg>
+                    <div class="absolute -top-1 -right-1 w-4 h-4 bg-pink-500 rounded-full flex items-center justify-center text-[10px] font-bold">3</div>
+                </div>
+                
+                <!-- Notifications -->
+                <div onclick="showNotifications()" class="cursor-pointer hover:scale-110 transition-transform relative" id="nav-notif">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 00-9-5.197V8.5m.002 3.5h-.005M12 3v2m0 16v-2" />
+                    </svg>
+                    <div id="notif-badge" class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">7</div>
+                </div>
+                
+                <!-- Create -->
+                <div onclick="openCreateModal()" class="cursor-pointer hover:scale-110 transition-transform">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                </div>
+                
+                <!-- Profile -->
+                <div onclick="switchTab('profile')" class="cursor-pointer">
+                    <img src="https://i.pravatar.cc/128?u=grok" alt="Your profile" 
+                         class="w-8 h-8 rounded-2xl object-cover ring-2 ring-offset-2 ring-offset-zinc-950 ring-cyan-400">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flex pt-14 min-h-screen">
+        
+        <!-- LEFT SIDEBAR (Desktop) -->
+        <div class="hidden lg:flex w-64 flex-col fixed h-[calc(100vh-56px)] border-r border-zinc-800 bg-zinc-950 px-4 py-6">
+            <div onclick="switchTab('home')" class="flex items-center gap-4 px-4 py-3 hover:bg-zinc-900 rounded-3xl cursor-pointer mb-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1v-5m10-10l2 2m-2-2v10a1 1 0 01-1 1v-5m-6 0a1 1 0 001-1v5" />
+                </svg>
+                <span class="font-medium text-lg">Home</span>
+            </div>
+            <div onclick="switchTab('explore')" class="flex items-center gap-4 px-4 py-3 hover:bg-zinc-900 rounded-3xl cursor-pointer mb-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 01-14 0 7 7 0 0114 0z" />
+                </svg>
+                <span class="font-medium text-lg">Explore</span>
+            </div>
+            <div onclick="switchTab('reels')" class="flex items-center gap-4 px-4 py-3 hover:bg-zinc-900 rounded-3xl cursor-pointer mb-2 relative">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 4.01V8" />
+                </svg>
+                <span class="font-medium text-lg">Reels</span>
+                <span class="ml-auto text-xs bg-red-500 px-2 py-0.5 rounded-full font-bold">LIVE</span>
+            </div>
+            <div onclick="switchTab('messages')" class="flex items-center gap-4 px-4 py-3 hover:bg-zinc-900 rounded-3xl cursor-pointer mb-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2 2 2 0 01-2-2 2 2 0 012-2 2 2 0 01-2-2 2 2 0 012-2 2 2 0 01-2-2z" />
+                </svg>
+                <span class="font-medium text-lg">Messages</span>
+            </div>
+            
+            <div class="mt-auto pt-6 border-t border-zinc-800">
+                <div class="flex items-center gap-3 px-4 py-3 hover:bg-zinc-900 rounded-3xl cursor-pointer">
+                    <img src="https://i.pravatar.cc/128?u=grok" alt="" class="w-8 h-8 rounded-2xl">
+                    <div>
+                        <p class="font-semibold">@grok_xai</p>
+                        <p class="text-xs text-zinc-400">Aaditya • Mumbai</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="flex-1 lg:ml-64" id="main-content">
+            
+            <!-- HOME FEED (Default) -->
+            <div id="home-tab" class="feed-container">
+                
+                <!-- STORIES -->
+                <div class="px-4 py-4 border-b border-zinc-800 bg-white/5">
+                    <div class="flex gap-6 overflow-x-auto pb-2 scrollbar-hide" id="stories-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- LIVE FEED POSTS -->
+                <div id="posts-container" class="space-y-8 py-6">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- EXPLORE TAB -->
+            <div id="explore-tab" class="hidden max-w-5xl mx-auto px-4 py-8">
+                <h2 class="text-2xl font-semibold mb-6 flex items-center gap-2">
+                    <span>🌍</span> Explore the Cosmos
+                </h2>
+                <div class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2" id="explore-grid">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- REELS TAB -->
+            <div id="reels-tab" class="hidden px-4 py-8 max-w-2xl mx-auto">
+                <h2 class="text-3xl font-bold mb-8 flex items-center justify-center gap-3">
+                    <span class="text-red-500">●</span> LIVE REELS
+                </h2>
+                <div class="space-y-8" id="reels-container">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- MESSAGES TAB (placeholder) -->
+            <div id="messages-tab" class="hidden px-8 py-12 max-w-xl mx-auto text-center">
+                <div class="mx-auto w-24 h-24 bg-zinc-900 rounded-3xl flex items-center justify-center text-5xl mb-6">💬</div>
+                <h2 class="text-3xl font-semibold mb-2">Messages</h2>
+                <p class="text-zinc-400 mb-8">Your DMs would appear here in the real CosmoGram app.<br>Live demo focuses on the dynamic feed!</p>
+                <button onclick="switchTab('home')" 
+                        class="bg-white text-zinc-950 px-8 py-3 rounded-3xl font-semibold flex items-center gap-2 mx-auto">
+                    ← Back to Live Feed
+                </button>
+            </div>
+
+            <!-- PROFILE TAB (placeholder) -->
+            <div id="profile-tab" class="hidden px-6 py-8">
+                <div class="max-w-md mx-auto bg-zinc-900 rounded-3xl p-8 text-center">
+                    <img src="https://i.pravatar.cc/128?u=grok" alt="" class="w-28 h-28 mx-auto rounded-3xl mb-6 ring-4 ring-cyan-400">
+                    <h1 class="text-3xl font-bold">@grok_xai</h1>
+                    <p class="text-cyan-400">Cosmic Explorer • xAI • Mumbai</p>
+                    <div class="flex justify-center gap-8 my-8 text-sm">
+                        <div><span class="font-bold text-2xl">1.2M</span><br>Followers</div>
+                        <div><span class="font-bold text-2xl">487</span><br>Following</div>
+                        <div><span class="font-bold text-2xl">342</span><br>Posts</div>
+                    </div>
+                    <p class="text-zinc-400 mb-6">Building the future of social media with live cosmic vibes 🌌</p>
+                    <button onclick="switchTab('home')" class="w-full py-4 bg-gradient-to-r from-cyan-400 to-purple-500 text-white rounded-3xl font-semibold">Back to Live Feed</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR (Desktop) -->
+        <div class="hidden xl:block w-80 border-l border-zinc-800 p-6 bg-zinc-950">
+            <div class="sticky top-20">
+                <!-- Live Activity -->
+                <div class="bg-zinc-900 rounded-3xl p-5 mb-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-semibold flex items-center gap-2">
+                            <span class="relative flex h-3 w-3">
+                                <span class="live-dot animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                            </span>
+                            LIVE ACTIVITY
+                        </h3>
+                        <span onclick="addLivePost()" class="text-xs bg-red-500 hover:bg-red-600 px-3 py-1 rounded-3xl cursor-pointer">+ Simulate live post</span>
+                    </div>
+                    <div id="live-activity" class="text-sm space-y-4 text-zinc-300">
+                        <!-- Populated by JS in real-time -->
+                    </div>
+                </div>
+
+                <!-- Suggested for you -->
+                <h3 class="font-semibold mb-4 flex items-center justify-between">
+                    Suggested for you 
+                    <span onclick="seeAllSuggestions()" class="text-cyan-400 text-sm cursor-pointer">See all</span>
+                </h3>
+                <div id="suggestions" class="space-y-4">
+                    <!-- Populated by JS -->
+                </div>
+
+                <!-- Footer info -->
+                <div class="text-[10px] text-zinc-500 mt-12 leading-relaxed">
+                    CosmoGram • A dynamic live social media demo<br>
+                    Built as a complete HTML + Tailwind + JS project<br>
+                    Features: real-time likes, comments, live updates, stories, double-tap hearts &amp; more
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CREATE POST MODAL -->
+    <div onclick="if(event.target.id === 'create-modal') closeCreateModal()" 
+         id="create-modal"
+         class="hidden fixed inset-0 bg-black/70 z-[100] flex items-center justify-center">
+        <div onclick="event.stopImmediatePropagation()" 
+             class="modal bg-zinc-900 rounded-3xl max-w-lg w-full mx-4 overflow-hidden">
+            <div class="px-6 py-4 border-b flex items-center justify-between">
+                <button onclick="closeCreateModal()" class="text-zinc-400">Cancel</button>
+                <p class="font-semibold">Create new post</p>
+                <button onclick="publishPost()" class="text-cyan-400 font-semibold">Share</button>
+            </div>
+            
+            <div class="p-6">
+                <div id="preview-area" class="border border-dashed border-zinc-700 rounded-3xl h-72 flex items-center justify-center flex-col">
+                    <p class="text-6xl mb-4">📸</p>
+                    <p class="font-medium mb-1">Drag &amp; drop or</p>
+                    <label class="cursor-pointer bg-white text-zinc-950 px-6 py-2 rounded-3xl text-sm font-semibold">
+                        Upload from device
+                        <input type="file" id="fake-upload" accept="image/*" class="hidden" onchange="simulateUpload(this)">
+                    </label>
+                    <p class="text-xs text-zinc-500 mt-8">Or choose from demo images</p>
+                </div>
+                
+                <textarea id="caption-input" rows="3"
+                          class="mt-6 w-full bg-transparent border border-zinc-700 focus:border-cyan-400 rounded-3xl px-5 py-4 text-sm resize-none"
+                          placeholder="Write a cosmic caption... 🌌 #CosmoGram"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- POST DETAIL MODAL -->
+    <div onclick="if(event.target.id === 'post-modal') closePostModal()" 
+         id="post-modal"
+         class="hidden fixed inset-0 bg-black/80 z-[110] flex items-center justify-center p-4">
+        <div onclick="event.stopImmediatePropagation()" 
+             class="modal bg-white text-zinc-950 rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col md:flex-row">
+            <!-- Image side -->
+            <div class="flex-1 bg-black flex items-center justify-center relative" id="modal-image-container">
+                <!-- Filled by JS -->
+            </div>
+            
+            <!-- Content side -->
+            <div class="w-full md:w-96 flex flex-col">
+                <div class="p-4 border-b flex items-center gap-3">
+                    <img id="modal-avatar" src="" alt="" class="w-8 h-8 rounded-2xl">
+                    <div id="modal-username" class="font-semibold"></div>
+                    <div class="ml-auto text-cyan-400 cursor-pointer">Follow</div>
+                </div>
+                
+                <div id="modal-comments" class="flex-1 p-4 overflow-y-auto text-sm space-y-6">
+                    <!-- Filled by JS -->
+                </div>
+                
+                <div class="p-4 border-t">
+                    <div class="flex gap-5 text-3xl mb-3">
+                        <span onclick="likeFromModal()" id="modal-heart" class="cursor-pointer">♡</span>
+                        <span class="cursor-pointer">💬</span>
+                        <span class="cursor-pointer">📤</span>
+                        <span onclick="saveFromModal()" id="modal-save" class="ml-auto cursor-pointer">🔖</span>
+                    </div>
+                    <div id="modal-likes" class="font-semibold"></div>
+                    <div id="modal-caption" class="text-sm mt-2"></div>
+                </div>
+                
+                <div class="px-4 py-3 border-t bg-zinc-100 flex items-center">
+                    <input id="modal-comment-input" type="text" placeholder="Add a comment..." 
+                           class="flex-1 bg-transparent outline-none text-sm">
+                    <button onclick="postCommentFromModal()" class="font-semibold text-cyan-400">Post</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" onclick="this.classList.add('hidden')" 
+         class="hidden fixed bottom-6 right-6 bg-zinc-800 border border-cyan-400 text-white rounded-3xl px-6 py-3 shadow-2xl flex items-center gap-3 z-[200]">
+        <span id="toast-text" class="font-medium"></span>
+    </div>
+
+    <script>
+        /**
+         * CosmoGram – Live Social Media Feed
+         * A complete, dynamic, single-file HTML + Tailwind CSS + JavaScript project
+         * Key Instagram-like features:
+         * • Dynamic feed with real-time updates
+         * • Stories with live rings
+         * • Double-tap to like + animated heart
+         * • Like, comment, save actions
+         * • Live activity stream & simulated new posts
+         * • Explore grid, Reels preview
+         * • Create post modal
+         * • Fully responsive & dark theme
+         * 
+         * Built by Grok – named "CosmoGram" because of my deep interest in the universe, 
+         * space, and cosmic exploration (xAI mission vibes 🌌).
+         * 
+         * Just save as index.html and open in any browser!
+         */
+
+        // Tailwind initialization
+        function initTailwind() {
+            return {
+                config(userConfig = {}) {
+                    return {
+                        content: [],
+                        theme: {
+                            extend: {},
+                        },
+                        ...userConfig,
+                    }
+                },
+                theme: {
+                    extend: {},
+                },
+            }
+        }
+        
+        // Fake data
+        let posts = [
+            {
+                id: 1,
+                username: "nova_explorers",
+                avatar: "https://i.pravatar.cc/150?u=nova",
+                image: "https://picsum.photos/id/1015/600/700",
+                caption: "The Milky Way never disappoints 🌌 What’s your favorite constellation?",
+                likes: 12480,
+                liked: false,
+                saved: false,
+                timestamp: "2h",
+                comments: [
+                    { user: "star_chaser92", text: "This view is unreal 🔥" },
+                    { user: "cosmic_dreamer", text: "Where did you shoot this??" }
+                ]
+            },
+            {
+                id: 2,
+                username: "aurora_hunter",
+                avatar: "https://i.pravatar.cc/150?u=aurora",
+                image: "https://picsum.photos/id/1005/600/700",
+                caption: "Northern lights dancing in Iceland tonight. Pure magic ✨ #LiveFromTheArctic",
+                likes: 8730,
+                liked: true,
+                saved: false,
+                timestamp: "5h",
+                comments: [
+                    { user: "ice_queen", text: "I’ve been dreaming of this trip" }
+                ]
+            },
+            {
+                id: 3,
+                username: "deep_space_drone",
+                avatar: "https://i.pravatar.cc/150?u=drone",
+                image: "https://picsum.photos/id/160/600/700",
+                caption: "Captured this from 400km above Earth. The blue marble is beautiful from up here 🪐",
+                likes: 45620,
+                liked: false,
+                saved: true,
+                timestamp: "11h",
+                comments: [
+                    { user: "earthling_001", text: "Humanity’s greatest view" },
+                    { user: "rocket_guy", text: "When’s the next launch??" },
+                    { user: "astro_fan", text: "This is why we explore" }
+                ]
+            },
+            {
+                id: 4,
+                username: "nebula_artist",
+                avatar: "https://i.pravatar.cc/150?u=nebula",
+                image: "https://picsum.photos/id/870/600/700",
+                caption: "Just finished painting the Orion Nebula in real time. Who else loves space art? 🎨",
+                likes: 3120,
+                liked: false,
+                saved: false,
+                timestamp: "17h",
+                comments: []
+            }
+        ]
+
+        // Extra posts for live updates
+        const livePostTemplates = [
+            {
+                username: "mars_rover_live",
+                avatar: "https://i.pravatar.cc/150?u=mars",
+                image: "https://picsum.photos/id/201/600/700",
+                caption: "Just touched down on a new crater! Red planet never gets old 🚀",
+            },
+            {
+                username: "black_hole_cam",
+                avatar: "https://i.pravatar.cc/150?u=hole",
+                image: "https://picsum.photos/id/133/600/700",
+                caption: "First light from the new Event Horizon Telescope array. Mind = blown 🕳️",
+            }
+        ]
+
+        let currentPostIndexForModal = null
+        let suggestionsList = [
+            { username: "quantum_leap", avatar: "https://i.pravatar.cc/150?u=leap", bio: "Physicist &amp; stargazer" },
+            { username: "galaxy_girl", avatar: "https://i.pravatar.cc/150?u=girl", bio: "Astrophotographer" },
+            { username: "orbit_enthusiast", avatar: "https://i.pravatar.cc/150?u=orbit", bio: "Satellite engineer" }
+        ]
+
+        let stories = [
+            { username: "you", avatar: "https://i.pravatar.cc/150?u=grok", live: false, viewed: false },
+            { username: "nova_explorers", avatar: "https://i.pravatar.cc/150?u=nova", live: true, viewed: false },
+            { username: "aurora_hunter", avatar: "https://i.pravatar.cc/150?u=aurora", live: false, viewed: true },
+            { username: "mars_rover_live", avatar: "https://i.pravatar.cc/150?u=mars", live: true, viewed: false },
+            { username: "deep_space_drone", avatar: "https://i.pravatar.cc/150?u=drone", live: false, viewed: false }
+        ]
+
+        // Render stories
+        function renderStories() {
+            const container = document.getElementById('stories-container')
+            container.innerHTML = ''
+            
+            stories.forEach((story, i) => {
+                const div = document.createElement('div')
+                div.className = 'flex flex-col items-center cursor-pointer flex-shrink-0'
+                div.innerHTML = `
+                    <div class="${story.live ? 'story-ring' : 'p-0.5 bg-gradient-to-br from-cyan-400 to-purple-500 rounded-3xl'}">
+                        <div class="bg-zinc-950 rounded-3xl p-1">
+                            <img src="${story.avatar}" class="w-16 h-16 rounded-3xl object-cover ring-2 ring-offset-2 ring-offset-zinc-950 ${story.viewed ? 'grayscale' : ''}" alt="">
+                        </div>
+                    </div>
+                    ${story.live ? `<span class="text-[10px] text-red-400 mt-1 font-bold flex items-center"><span class="inline-block w-2 h-2 bg-red-500 rounded-full mr-1 animate-pulse"></span>LIVE</span>` : ''}
+                    <span class="text-xs mt-1 text-zinc-400">${story.username}</span>
+                `
+                div.onclick = () => viewStory(i)
+                container.appendChild(div)
+            })
+            
+            // Add "Your story" highlight
+            const addStory = document.createElement('div')
+            addStory.className = 'flex flex-col items-center cursor-pointer flex-shrink-0 ml-2'
+            addStory.innerHTML = `
+                <div class="w-16 h-16 rounded-3xl bg-zinc-800 flex items-center justify-center text-4xl border-2 border-dashed border-cyan-400">＋</div>
+                <span class="text-xs mt-1 text-zinc-400">Your story</span>
+            `
+            container.appendChild(addStory)
+        }
+
+        // Render all posts
+        function renderPosts() {
+            const container = document.getElementById('posts-container')
+            container.innerHTML = ''
+            
+            posts.forEach((post, index) => {
+                const postEl = document.createElement('div')
+                postEl.className = `bg-zinc-900 mx-4 rounded-3xl overflow-hidden shadow-xl ${post.liked ? 'liked' : ''}`
+                postEl.innerHTML = `
+                    <!-- Post header -->
+                    <div class="flex items-center justify-between px-4 py-3">
+                        <div class="flex items-center gap-3">
+                            <img src="${post.avatar}" alt="" class="w-9 h-9 rounded-2xl object-cover">
+                            <div>
+                                <p class="font-semibold">${post.username}</p>
+                                <p class="text-xs text-zinc-400">• ${post.timestamp}</p>
+                            </div>
+                        </div>
+                        <div onclick="showPostOptions(${index})" class="cursor-pointer text-2xl leading-none">⋯</div>
+                    </div>
+                    
+                    <!-- Image -->
+                    <div class="relative" ondblclick="doubleTapLike(${index}, event)">
+                        <img src="${post.image}" alt="Post image" 
+                             class="post-image w-full aspect-[4/5] object-cover cursor-pointer">
+                        
+                        <!-- Big heart animation layer -->
+                        <div id="heart-layer-${post.id}" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-8xl text-red-500 pointer-events-none hidden heart-pop">
+                            ❤️
+                        </div>
+                    </div>
+                    
+                    <!-- Actions -->
+                    <div class="px-4 py-3 flex items-center justify-between">
+                        <div class="flex items-center gap-6 text-3xl">
+                            <span onclick="toggleLike(${index}); event.stopImmediatePropagation()" class="cursor-pointer transition-transform active:scale-125">
+                                ${post.liked ? '❤️' : '♡'}
+                            </span>
+                            <span onclick="openPostModal(${index}); event.stopImmediatePropagation()" class="cursor-pointer">💬</span>
+                            <span class="cursor-pointer">📤</span>
+                        </div>
+                        <span onclick="toggleSave(${index}); event.stopImmediatePropagation()" class="cursor-pointer text-3xl">
+                            ${post.saved ? '🔖' : '♡'}
+                        </span>
+                    </div>
+                    
+                    <!-- Likes -->
+                    <div onclick="openPostModal(${index})" class="px-4 font-semibold cursor-pointer">
+                        ${post.likes.toLocaleString()} likes
+                    </div>
+                    
+                    <!-- Caption -->
+                    <div class="px-4 text-sm">
+                        <span class="font-semibold">${post.username}</span> 
+                        ${post.caption}
+                    </div>
+                    
+                    <!-- Comments preview -->
+                    <div onclick="openPostModal(${index})" class="px-4 py-2 text-sm text-zinc-400 cursor-pointer">
+                        ${post.comments.length > 0 
+                            ? `View all ${post.comments.length} comments` 
+                            : 'Be the first to comment 👀'}
+                    </div>
+                    
+                    <!-- Comment list preview -->
+                    ${post.comments.slice(0, 2).map(c => `
+                        <div class="px-4 text-sm flex gap-2">
+                            <span class="font-semibold">${c.user}</span>
+                            <span>${c.text}</span>
+                        </div>
+                    `).join('')}
+                    
+                    <!-- Add comment -->
+                    <div class="px-4 py-4 border-t border-zinc-800 flex items-center gap-3">
+                        <input 
+                            id="comment-input-${post.id}"
+                            type="text" 
+                            placeholder="Add a comment..." 
+                            class="flex-1 bg-transparent text-sm outline-none placeholder-zinc-400">
+                        <button onclick="addComment(${index}); event.stopImmediatePropagation()" 
+                                class="text-cyan-400 font-semibold text-sm">Post</button>
+                    </div>
+                `
+                container.appendChild(postEl)
+            })
+            
+            // If no posts (edge case)
+            if (posts.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 text-zinc-400">No posts yet... but the universe is expanding!</div>`
+            }
+        }
+
+        // Toggle like
+        function toggleLike(index) {
+            const post = posts[index]
+            if (!post) return
+            post.liked = !post.liked
+            if (post.liked) post.likes++
+            else post.likes--
+            renderPosts()
+            
+            // Show toast
+            if (post.liked) showToast('❤️ Liked!')
+        }
+
+        // Double tap on image
+        function doubleTapLike(index, e) {
+            const post = posts[index]
+            if (!post || post.liked) return
+            
+            post.liked = true
+            post.likes++
+            
+            // Show animated heart
+            const layer = document.getElementById(`heart-layer-${post.id}`)
+            if (layer) {
+                layer.classList.remove('hidden')
+                layer.style.animation = 'none'
+                // Trigger reflow
+                void layer.offsetWidth
+                layer.style.animation = 'heartPop 800ms ease forwards'
+                
+                // Hide after animation
+                setTimeout(() => {
+                    layer.classList.add('hidden')
+                }, 900)
+            }
+            
+            renderPosts()
+            showToast('❤️ Double-tap magic!')
+        }
+
+        // Add comment
+        function addComment(index) {
+            const post = posts[index]
+            const input = document.getElementById(`comment-input-${post.id}`)
+            if (!input || !input.value.trim()) return
+            
+            post.comments.unshift({
+                user: "grok_xai",
+                text: input.value.trim()
+            })
+            
+            input.value = ''
+            renderPosts()
+            showToast('💬 Comment added')
+        }
+
+        // Toggle save
+        function toggleSave(index) {
+            const post = posts[index]
+            post.saved = !post.saved
+            renderPosts()
+            showToast(post.saved ? '🔖 Saved to collection' : '🔖 Removed')
+        }
+
+        // Open full post modal
+        function openPostModal(index) {
+            currentPostIndexForModal = index
+            const post = posts[index]
+            if (!post) return
+            
+            // Image side
+            document.getElementById('modal-image-container').innerHTML = `
+                <img src="${post.image}" class="max-h-[90vh] w-full object-contain">
+                <div onclick="doubleTapLikeFromModal()" class="absolute inset-0 flex items-center justify-center text-9xl text-red-500/0 hover:text-red-500/30 transition-colors cursor-pointer">❤️</div>
+            `
+            // Header
+            document.getElementById('modal-avatar').src = post.avatar
+            document.getElementById('modal-username').innerHTML = `<span class="font-semibold">${post.username}</span>`
+            
+            // Likes
+            document.getElementById('modal-likes').innerHTML = `${post.likes.toLocaleString()} likes`
+            
+            // Caption
+            document.getElementById('modal-caption').innerHTML = `
+                <span class="font-semibold">${post.username}</span> ${post.caption}
+            `
+            
+            // Heart status
+            const heartEl = document.getElementById('modal-heart')
+            heartEl.innerHTML = post.liked ? '❤️' : '♡'
+            
+            // Comments
+            const commentsContainer = document.getElementById('modal-comments')
+            commentsContainer.innerHTML = post.comments.map(c => `
+                <div class="flex gap-3">
+                    <span class="font-semibold whitespace-nowrap">${c.user}</span>
+                    <span class="leading-tight">${c.text}</span>
+                </div>
+            `).join('')
+            
+            // Show modal
+            document.getElementById('post-modal').classList.remove('hidden')
+            document.getElementById('post-modal').classList.add('flex')
+        }
+
+        function closePostModal() {
+            const modal = document.getElementById('post-modal')
+            modal.classList.add('hidden')
+            modal.classList.remove('flex')
+            currentPostIndexForModal = null
+        }
+
+        function likeFromModal() {
+            if (currentPostIndexForModal === null) return
+            toggleLike(currentPostIndexForModal)
+            // Refresh modal
+            openPostModal(currentPostIndexForModal)
+        }
+
+        function saveFromModal() {
+            if (currentPostIndexForModal === null) return
+            toggleSave(currentPostIndexForModal)
+            openPostModal(currentPostIndexForModal)
+        }
+
+        function doubleTapLikeFromModal() {
+            if (currentPostIndexForModal === null) return
+            doubleTapLike(currentPostIndexForModal, {})
+            openPostModal(currentPostIndexForModal)
+        }
+
+        function postCommentFromModal() {
+            if (currentPostIndexForModal === null) return
+            const input = document.getElementById('modal-comment-input')
+            if (!input.value.trim()) return
+            
+            const post = posts[currentPostIndexForModal]
+            post.comments.unshift({
+                user: "grok_xai",
+                text: input.value.trim()
+            })
+            input.value = ''
+            openPostModal(currentPostIndexForModal)
+            renderPosts()
+        }
+
+        // Live activity feed
+        let activityLog = []
+        
+        function addActivity(text) {
+            activityLog.unshift(text)
+            if (activityLog.length > 5) activityLog.pop()
+            
+            const container = document.getElementById('live-activity')
+            container.innerHTML = activityLog.map(item => `
+                <div class="flex items-start gap-2 text-xs">
+                    <span class="text-cyan-400">→</span>
+                    <p>${item}</p>
+                </div>
+            `).join('')
+        }
+
+        // Add a brand-new live post
+        function addLivePost() {
+            const template = livePostTemplates[Math.floor(Math.random() * livePostTemplates.length)]
+            const newPost = {
+                id: Date.now(),
+                username: template.username,
+                avatar: template.avatar,
+                image: template.image,
+                caption: template.caption,
+                likes: Math.floor(Math.random() * 8000) + 1200,
+                liked: false,
+                saved: false,
+                timestamp: "now",
+                comments: []
+            }
+            
+            posts.unshift(newPost)
+            renderPosts()
+            
+            // Scroll to top
+            document.getElementById('posts-container').scrollIntoView({ behavior: 'smooth' })
+            
+            // Activity
+            addActivity(`<strong>@${newPost.username}</strong> just posted a new cosmic moment`)
+            showToast('🌌 New LIVE post added!')
+            
+            // Also simulate a random like on an existing post
+            if (posts.length > 1) {
+                const randomIndex = Math.floor(Math.random() * (posts.length - 1)) + 1
+                posts[randomIndex].likes += Math.floor(Math.random() * 23) + 7
+                renderPosts()
+            }
+        }
+
+        // Simulate live updates every 9 seconds
+        function startLiveUpdates() {
+            setInterval(() => {
+                // 50% chance to increment a random post
+                if (Math.random() > 0.5 && posts.length > 0) {
+                    const randomIndex = Math.floor(Math.random() * posts.length)
+                    posts[randomIndex].likes += Math.floor(Math.random() * 15) + 3
+                    renderPosts()
+                    addActivity(`<strong>@${posts[randomIndex].username}</strong> gained ${Math.floor(Math.random() * 12) + 3} new likes`)
+                }
+                
+                // 30% chance to add a completely new live post
+                if (Math.random() > 0.7) {
+                    addLivePost()
+                }
+            }, 9000)
+        }
+
+        // Render explore grid
+        function renderExplore() {
+            const container = document.getElementById('explore-grid')
+            container.innerHTML = ''
+            
+            for (let i = 30; i < 60; i++) {
+                const img = document.createElement('div')
+                img.className = 'aspect-square bg-zinc-800 rounded-3xl overflow-hidden cursor-pointer relative group'
+                img.innerHTML = `
+                    <img src="https://picsum.photos/id/${i}/600/600" class="w-full h-full object-cover group-active:scale-105 transition-transform">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 flex items-end p-3 transition-all">
+                        <div class="text-xs flex-1">❤️ ${Math.floor(Math.random()*12000)}</div>
+                    </div>
+                `
+                img.onclick = () => {
+                    // Fake open a random post
+                    const randomIndex = Math.floor(Math.random() * posts.length)
+                    openPostModal(randomIndex)
+                }
+                container.appendChild(img)
+            }
+        }
+
+        // Render reels
+        function renderReels() {
+            const container = document.getElementById('reels-container')
+            container.innerHTML = `
+                <div onclick="playFakeReel()" class="bg-gradient-to-br from-purple-900 to-cyan-900 rounded-3xl aspect-video flex items-center justify-center cursor-pointer relative overflow-hidden">
+                    <div class="text-center">
+                        <div class="text-8xl mb-4">📽️</div>
+                        <p class="text-2xl font-bold">LIVE: Black Hole Time-Lapse</p>
+                        <p class="text-cyan-300 mt-1">@deep_space_drone • 42K watching</p>
+                    </div>
+                    <div class="absolute top-6 right-6 bg-red-500 text-white text-xs px-4 py-1 rounded-3xl font-bold flex items-center gap-1">
+                        <span class="relative flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-white"></span></span>
+                        LIVE
+                    </div>
+                </div>
+                
+                <div class="text-center text-sm text-zinc-400 mt-8">More reels coming in the full app — this is the live demo!</div>
+            `
+        }
+
+        function playFakeReel() {
+            showToast('▶️ Playing live reel (imagine beautiful space footage here)')
+            // In a real project you could embed a video but keeping this self-contained
+        }
+
+        // Render suggestions
+        function renderSuggestions() {
+            const container = document.getElementById('suggestions')
+            container.innerHTML = ''
+            
+            suggestionsList.forEach((s, i) => {
+                const div = document.createElement('div')
+                div.className = 'flex items-center justify-between'
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <img src="${s.avatar}" class="w-10 h-10 rounded-2xl">
+                        <div>
+                            <p class="font-medium">${s.username}</p>
+                            <p class="text-xs text-zinc-400">${s.bio}</p>
+                        </div>
+                    </div>
+                    <button onclick="followSuggestion(${i}); event.stopImmediatePropagation()" 
+                            class="px-6 py-1 text-xs font-semibold border border-cyan-400 rounded-3xl hover:bg-cyan-400 hover:text-zinc-950 transition-colors">
+                        Follow
+                    </button>
+                `
+                container.appendChild(div)
+            })
+        }
+
+        function followSuggestion(i) {
+            const btns = document.querySelectorAll('#suggestions button')
+            if (btns[i]) {
+                btns[i].innerHTML = 'Following ✓'
+                btns[i].classList.add('!border-green-400', '!text-green-400')
+                showToast('Followed!')
+            }
+        }
+
+        function seeAllSuggestions() {
+            showToast('In full CosmoGram you’d see 50+ suggestions here 🌟')
+        }
+
+        // Switch between tabs
+        function switchTab(tab) {
+            // Hide all tabs
+            document.querySelectorAll('#main-content > div').forEach(div => div.classList.add('hidden'))
+            
+            // Show the chosen one
+            if (tab === 'home') {
+                document.getElementById('home-tab').classList.remove('hidden')
+            } else if (tab === 'explore') {
+                document.getElementById('explore-tab').classList.remove('hidden')
+                renderExplore()
+            } else if (tab === 'reels') {
+                document.getElementById('reels-tab').classList.remove('hidden')
+                renderReels()
+            } else if (tab === 'messages') {
+                document.getElementById('messages-tab').classList.remove('hidden')
+            } else if (tab === 'profile') {
+                document.getElementById('profile-tab').classList.remove('hidden')
+            }
+            
+            // Highlight active nav icon (simple)
+            document.querySelectorAll('.flex.items-center.gap-x-7 > div').forEach(el => {
+                el.style.color = ''
+            })
+        }
+
+        // Create post modal
+        function openCreateModal() {
+            document.getElementById('create-modal').classList.remove('hidden')
+            document.getElementById('create-modal').classList.add('flex')
+        }
+        
+        function closeCreateModal() {
+            const modal = document.getElementById('create-modal')
+            modal.classList.add('hidden')
+            modal.classList.remove('flex')
+        }
+        
+        function simulateUpload(input) {
+            if (input.files && input.files[0]) {
+                const preview = document.getElementById('preview-area')
+                preview.innerHTML = `<p class="text-cyan-400 text-2xl">📸 Image ready to post!</p><p class="text-xs mt-4">Demo image selected</p>`
+                showToast('Image uploaded (demo)')
+            }
+        }
+        
+        function publishPost() {
+            const caption = document.getElementById('caption-input').value.trim() || 'A beautiful new moment from the cosmos ✨'
+            
+            // Add new post
+            const newPost = {
+                id: Date.now(),
+                username: "grok_xai",
+                avatar: "https://i.pravatar.cc/150?u=grok",
+                image: "https://picsum.photos/id/" + (100 + Math.floor(Math.random() * 60)) + "/600/700",
+                caption: caption,
+                likes: 42,
+                liked: false,
+                saved: false,
+                timestamp: "now",
+                comments: []
+            }
+            
+            posts.unshift(newPost)
+            renderPosts()
+            closeCreateModal()
+            
+            showToast('🎉 Post published to CosmoGram!')
+            
+            // Scroll to new post
+            setTimeout(() => {
+                document.getElementById('posts-container').scrollIntoView({ behavior: 'smooth' })
+            }, 300)
+        }
+
+        // View story (simple alert + animation)
+        function viewStory(i) {
+            const story = stories[i]
+            if (!story) return
+            
+            const toastHTML = story.live 
+                ? `🔴 Watching <strong>${story.username}</strong>’s LIVE story...` 
+                : `📖 Viewing <strong>${story.username}</strong>’s story`
+            
+            showToast(toastHTML)
+            
+            // Mark as viewed
+            if (!story.viewed) story.viewed = true
+            renderStories()
+            
+            // Fake story viewer modal close after 2s
+            setTimeout(() => {
+                if (Math.random() > 0.5) showToast('Story finished 🌌')
+            }, 1800)
+        }
+
+        // Show notifications dropdown simulation
+        function showNotifications() {
+            const badge = document.getElementById('notif-badge')
+            badge.style.display = 'none'
+            
+            const messages = [
+                "🌟 @nova_explorers liked your post",
+                "💬 New comment from @aurora_hunter",
+                "📣 14 people are watching the live reel",
+                "🚀 Your post just reached 10K likes!"
+            ]
+            
+            let html = `<div class="absolute right-8 top-16 bg-zinc-900 border border-cyan-400 rounded-3xl shadow-2xl p-5 w-72 text-sm z-[999]">`
+            messages.forEach(msg => {
+                html += `<div class="py-3 border-b border-zinc-700 last:border-none">${msg}</div>`
+            })
+            html += `</div>`
+            
+            // Temporary popup
+            const popup = document.createElement('div')
+            popup.innerHTML = html
+            document.body.appendChild(popup.firstElementChild)
+            
+            setTimeout(() => {
+                const el = document.querySelector('.absolute.right-8')
+                if (el) el.remove()
+                badge.style.display = 'flex'
+            }, 3200)
+            
+            showToast('🔔 Notifications opened')
+        }
+
+        // Show toast
+        function showToast(message) {
+            const toast = document.getElementById('toast')
+            const text = document.getElementById('toast-text')
+            text.innerHTML = message
+            toast.style.display = 'flex'
+            
+            setTimeout(() => {
+                toast.style.display = 'none'
+            }, 2800)
+        }
+
+        // Show post options menu
+        function showPostOptions(index) {
+            showToast('📋 Post options (in full app: delete, report, share link)')
+            // Could be expanded to a real menu but kept clean
+        }
+
+        // Main initialization
+        function initializeCosmoGram() {
+            console.log('%c🚀 CosmoGram Live Feed initialized!', 'color:#00d4ff; font-size:13px; font-weight:600')
+            
+            initTailwind()
+            renderStories()
+            renderPosts()
+            renderSuggestions()
+            startLiveUpdates()
+            
+            console.log('✅ Dynamic live feed ready. Try double-tapping images, adding comments, and watch for real-time updates!')
+            console.log('🌌 Named after my love for the universe – enjoy the project!')
+            
+            // Keyboard shortcut demo
+            document.addEventListener('keydown', (e) => {
+                if (e.metaKey && e.key === "k") {
+                    e.preventDefault()
+                    addLivePost()
+                }
+            })
+        }
+        
+        // Boot the app
+        window.onload = initializeCosmoGram
+    </script>
+</body>
+</html>
